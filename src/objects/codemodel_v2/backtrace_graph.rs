@@ -1,4 +1,4 @@
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, Deserializer};
 use std::path::PathBuf;
 
 /// The backtraceGraph member of a "codemodel" version 2 "directory" object, or "codemodel" version 2 "target" object.
@@ -31,6 +31,7 @@ pub struct Node {
 
     /// An optional member present when the node represents a line within the file.
     /// The value is an unsigned integer 1-based line number.
+    #[serde(default, deserialize_with = "deserialize_opt_usize")]
     pub line: Option<usize>,
 
     /// An optional member present when the node represents a command invocation within the file.
@@ -40,6 +41,13 @@ pub struct Node {
     /// An optional member present when the node is not the bottom of the call stack.
     /// The value is an unsigned integer 0-based index of another entry in the backtrace nodes array.
     pub parent: Option<usize>,
+}
+
+fn deserialize_opt_usize<'de, D>(deserializer: D) -> Result<Option<usize>, D::Error>
+    where D: Deserializer<'de>
+{
+    let raw = Option::<i64>::deserialize(deserializer)?;
+    Ok(raw.and_then(|v| usize::try_from(v).ok())) // negative values get mapped to None
 }
 
 #[cfg(test)]
